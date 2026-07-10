@@ -1,0 +1,45 @@
+name: Render Typst Documents
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Typst
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/typst
+          key: ${{ runner.os }}-typst-${{ hashFiles('**/*.typ') }}
+          restore-keys: |
+            ${{ runner.os }}-typst-
+
+      - name: Install Typst
+        run: |
+          curl -L https://github.com/typst/typst/releases/download/v0.15.0/typst-x86_64-unknown-linux-musl.tar.xz | tar -xJf -
+          sudo mv typst-x86_64-unknown-linux-musl/typst /usr/local/bin/
+
+      - name: Compile previews
+        run: |
+          mkdir -p previews
+          typst compile stochastic-processes.typ previews/stochastic-processes-light.svg --format svg --pages 1 --input 'x-preview={"theme":"light"}'
+          typst compile stochastic-processes.typ previews/stochastic-processes-dark.svg --format svg --pages 1 --input 'x-preview={"theme":"dark"}'
+          typst compile stochastic-processes.typ previews/stochastic-processes.pdf
+
+      - name: Publish previews branch
+        run: |
+          cd previews
+          git init -q -b previews
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git add .
+          git commit -qm "Previews for ${{ github.sha }}"
+          git push -qf "https://x-access-token:$GITHUB_TOKEN@github.com/${{ github.repository }}.git" previews
