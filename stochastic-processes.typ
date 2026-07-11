@@ -13,7 +13,7 @@
   plot-stroke: gray,
 )
 #if preview-theme == "dark" {
-  theme.text = rgb("#dbdabd")
+  theme.text = rgb("#ecd1d7")
   theme.bg = rgb("#18130b")
   theme.stroke = rgb("#abb2bf")
   theme.stroke-muted = rgb("#5c6370")
